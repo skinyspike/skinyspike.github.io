@@ -361,6 +361,66 @@ h1, h2, h3, h4 { line-height: 1.28; letter-spacing: -.03em; font-weight: 800; }
 .hero__meta div strong.is-sm { font-size: 18px; line-height: 1.45; }
 .hero__meta div span { font-size: 13px; color: var(--ink-3); }
 
+/* 히어로 — 플랫폼 바로가기 + 스토어 배지 */
+.hero__apps { display: grid; gap: 12px; margin-top: 22px; }
+.app-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.app-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 232px;
+  padding: 8px 14px 8px 8px;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.app-link:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: var(--shadow); }
+.app-link__icon { width: 44px; height: 44px; flex: none; border-radius: 11px; box-shadow: 0 0 0 1px rgba(14, 27, 23, .08); }
+.app-link__text { display: grid; gap: 2px; flex: 1; line-height: 1.25; }
+.app-link__text strong { font-size: 15.5px; font-weight: 800; color: var(--ink); }
+.app-link__text small { font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+.app-link__arrow { flex: none; color: var(--ink-3); }
+.app-link:hover .app-link__arrow { color: var(--brand); }
+
+/* 스토어 배지 (Google Play · App Store) */
+.store-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.store-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding: 0 16px 0 13px;
+  background: #000;
+  color: #fff;
+  border: 1px solid #000;
+  border-radius: 10px;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .2s var(--ease), background-color .2s var(--ease);
+}
+.store-badge:hover { transform: translateY(-2px); background: #1d1d1f; }
+.store-badge__icon { width: 21px; height: 21px; flex: none; }
+.store-badge__text { display: grid; text-align: left; font-size: 15px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; white-space: nowrap; }
+.store-badge__text small { font-size: 10.5px; font-weight: 600; opacity: .8; letter-spacing: 0; }
+
+/* '곧 출시' 팝업 */
+.modal {
+  width: min(360px, calc(100% - 32px));
+  margin: auto; /* 전역 리셋이 <dialog> 기본 가운데 정렬을 지우므로 되살린다 */
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+.modal::backdrop { background: rgba(11, 22, 19, .5); }
+.modal__body { padding: 32px 28px 24px; text-align: center; }
+.modal__icon { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 16px; box-shadow: 0 0 0 1px rgba(14, 27, 23, .08); }
+.modal__title { font-size: 20px; margin: 0 0 10px; }
+.modal__desc { font-size: 15px; line-height: 1.7; color: var(--ink-2); margin: 0 0 24px; }
+
 /* ---------- 8. 목업 (CSS 폰) ---------- */
 .mockups {
   position: relative;
@@ -529,7 +589,13 @@ h1, h2, h3, h4 { line-height: 1.28; letter-spacing: -.03em; font-weight: 800; }
   padding: 6px 14px; border-radius: var(--r-full);
   background: #fff; border: 1px solid var(--line);
 }
-.platform__title { font-size: clamp(26px, 3.4vw, 38px); margin: 18px 0 6px; }
+.platform__title { font-size: clamp(26px, 3.4vw, 38px); margin: 18px 0 6px; display: flex; align-items: center; gap: 14px; }
+.platform__icon {
+  width: 52px; height: 52px; flex: none;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(14, 27, 23, .08), 0 6px 16px rgba(14, 27, 23, .10);
+}
+.platform__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .platform__sub { font-size: 15px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
 .platform__desc { margin: 20px 0 26px; color: var(--ink-2); }
 .platform__list { display: grid; gap: 12px; margin-bottom: 30px; }
@@ -1268,6 +1334,40 @@ h1, h2, h3, h4 { line-height: 1.28; letter-spacing: -.03em; font-weight: 800; }
 .guide-related__item:hover { border-color: var(--brand); transform: translateX(3px); }
 .guide-related__cat { font-size: 11.5px; font-weight: 800; color: var(--ink-3); white-space: nowrap; }
 .guide-related__name { font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.5; }
+
+/* ---------- 본문 상단 '인기 가이드' 줄 (tools/build.mjs 가 정적으로 넣음) ---------- */
+.guide-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 24px;
+  font-size: 13px;
+}
+.guide-quick__label { font-weight: 800; color: var(--brand-dark); white-space: nowrap; }
+.guide-quick__list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.guide-quick__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .75);
+  color: var(--ink-2);
+  font-weight: 600;
+  line-height: 1.3;
+  transition: border-color .2s, color .2s;
+}
+.guide-quick__link:hover { border-color: var(--brand); color: var(--brand-dark); }
+.guide-quick__all { font-weight: 700; color: var(--brand); white-space: nowrap; }
+.guide-quick__all:hover { color: var(--brand-dark); }
+
+.hero__quick { position: relative; }
+.hero__quick .guide-quick { margin-bottom: 40px; }
+.nf__guides { margin-top: 44px; }
+.nf__guides .guide-quick { justify-content: center; margin-bottom: 0; }
+.nf__guides .guide-quick__list { justify-content: center; }
 
 @media (max-width: 860px) {
   .guide-cards { grid-template-columns: 1fr; }

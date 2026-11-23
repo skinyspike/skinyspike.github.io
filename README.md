@@ -36,7 +36,7 @@ GitHub Pages에 그대로 올리면 바로 동작합니다. npm, 번들러, 프�
     ├── img/favicon.svg           로고 / 파비콘
     └── js/
         ├── site-config.js        ★ 회사 정보 · 메뉴 · 푸터 링크 (여기만 고치면 전 페이지 반영)
-        ├── layout.js             헤더 · 모바일 드로어 · 푸터 마크업 생성
+        ├── layout.js             헤더 · 모바일 드로어 마크업 생성 (푸터는 build.mjs 가 정적으로)
         ├── main.js               스크롤 동작 · 드로어 토글 · 리빌 · 카운트업 · 문의 폼
         ├── notices-data.js       ★ 공지사항 데이터 (여기만 고치면 됩니다)
         ├── notice-list.js        목록 렌더링 · 필터 · 검색 · 페이지네이션
@@ -61,6 +61,7 @@ node tools/build.mjs
 | `guide-<slug>.html` · `guide.html` | `content/guides/*.html` |
 | `notice.html` 안의 정적 목록 | `assets/js/notices-data.js` |
 | `sitemap.xml` | 위 전부 + 고정 페이지 |
+| 모든 `*.html` 의 정적 푸터 · 본문 상단 '인기 가이드' 줄 | `assets/js/site-config.js` |
 
 빌드 산출물은 커밋에 포함합니다. GitHub Pages 에는 빌드 과정이 없습니다.
 
@@ -94,6 +95,7 @@ meta-->
 2. 분류를 새로 만들었다면 `tools/build.mjs` 의 `CATEGORY_ORDER` 에 추가합니다.
 3. `node tools/build.mjs`
 4. 헤더·푸터 메뉴에도 넣으려면 `assets/js/site-config.js` 의 `가이드` 항목에 링크를 추가합니다.
+   본문 상단 '인기 가이드' 줄은 같은 파일의 `popularGuides` 입니다. 고친 뒤 다시 빌드하세요.
 
 ---
 
@@ -187,24 +189,28 @@ setx WONDERPLANT_SLACK_WEBHOOK "https://hooks.slack.com/services/..."
 정적 사이트는 보통 헤더/푸터를 페이지마다 복사해 두기 때문에, 회사 정보 하나를
 바꾸려면 모든 HTML 을 다 고쳐야 합니다. 이 사이트는 그러지 않습니다.
 
-각 페이지에는 **자리표시자만** 들어 있습니다.
+**대표자명·사업자등록번호·주소·이메일·메뉴·푸터 링크는 전부 `site-config.js` 한 파일**에 있습니다.
+다만 반영되는 방식이 둘로 나뉩니다.
 
-```html
-<div id="site-header"></div>
-...
-<div id="site-footer"></div>
-```
+| 영역 | 페이지 안의 모습 | 누가 채우나 | 고친 뒤 |
+| --- | --- | --- | --- |
+| 헤더 · 모바일 드로어 | `<div id="site-header"></div>` 자리표시자 | 브라우저에서 `layout.js` | 바로 반영 |
+| 푸터 | `<!-- BUILD:FOOTER -->` … `<!-- /BUILD:FOOTER -->` 사이의 **정적 HTML** | `node tools/build.mjs` | **빌드 필요** |
+| 본문 상단 '인기 가이드' 줄 | `<!-- BUILD:GUIDE-LINKS -->` … `<!-- /BUILD:GUIDE-LINKS -->` 사이의 **정적 HTML** | `node tools/build.mjs` | **빌드 필요** |
 
-`assets/js/layout.js` 가 `assets/js/site-config.js` 를 읽어 실제 마크업을 만들어 넣습니다.
-**대표자명·사업자등록번호·주소·이메일·메뉴·푸터 링크는 전부 `site-config.js` 한 파일**에 있고,
-거기만 고치면 7개 페이지에 동시에 반영됩니다.
+푸터와 인기 가이드 줄을 정적으로 넣는 이유는 크롤러입니다. JS 로 그린 링크는 HTML 소스에
+남지 않아서, 자바스크립트를 실행하지 않는 크롤러는 그 링크를 따라가지 못합니다.
+표식 사이는 빌드할 때마다 통째로 다시 쓰이므로 **직접 고치지 말고 `site-config.js` 를 고친 뒤 빌드**하세요.
+
+인기 가이드 줄은 `site-config.js` 의 `popularGuides` 앞에서부터 4개를 보여 주고,
+지금 보고 있는 글은 빼고 다음 항목으로 채웁니다. `guide.html`(허브)과 `notice-detail.html`(넘김 페이지)에는 넣지 않습니다.
 
 ### 페이지별로 다르게 하고 싶을 때
 
 모바일 드로어 맨 아래 버튼만 페이지마다 다릅니다. 자리표시자에 속성을 붙이면 됩니다.
 
 ```html
-<div id="site-header" data-cta="드라이버 베타 신청하기" data-cta-href="contact.html"></div>
+<div id="site-header" data-cta="드라이버 가입 문의하기" data-cta-href="contact.html"></div>
 ```
 
 속성이 없으면 `site-config.js` 의 `drawerCta` 기본값을 씁니다.
@@ -223,12 +229,13 @@ setx WONDERPLANT_SLACK_WEBHOOK "https://hooks.slack.com/services/..."
 ### 페이지를 새로 추가할 때
 
 1. 기존 페이지 하나를 복사해 `<main>` 안쪽 내용만 바꿉니다.
+   `BUILD:FOOTER` · `BUILD:GUIDE-LINKS` 표식은 그대로 둡니다 (안쪽 내용은 빌드가 다시 채웁니다).
 2. `site-config.js` 의 `nav` / `footerGroups` 에 링크를 추가합니다.
+3. `node tools/build.mjs`
 
-> **참고 — 크롤링**: 헤더/푸터 링크는 HTML 소스에 남지 않고 JS 로 생성됩니다.
-> 다만 모든 하위 페이지가 `index.html` **본문**에서도 링크되어 있어(플랫폼 카드, CTA 버튼,
-> 공지 목록) 자바스크립트를 실행하지 않는 크롤러도 전체 페이지를 찾아갈 수 있습니다.
-> 새 페이지를 추가할 때도 본문 어딘가에서 한 번은 링크되도록 해주세요.
+> **참고 — 크롤링**: 헤더 메뉴 링크는 여전히 JS 로 생성되어 HTML 소스에 남지 않습니다.
+> 푸터와 인기 가이드 줄은 정적 HTML 이라 크롤러가 그대로 따라갑니다.
+> 새 페이지를 추가할 때도 본문이나 푸터 어딘가에서 한 번은 링크되도록 해주세요.
 
 ---
 

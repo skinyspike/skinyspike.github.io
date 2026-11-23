@@ -156,6 +156,35 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = y;
   }
 
+  /* ---------- 6-1. '곧 출시' 팝업 (App Store 배지 등) ---------- */
+  /* [data-coming-soon="안내 문구"] 를 누르면 #coming-soon <dialog> 를 띄운다.
+     <dialog> 를 지원하지 않는 오래된 브라우저에서는 alert 로 대신한다. */
+  function initComingSoon() {
+    var triggers = document.querySelectorAll('[data-coming-soon]');
+    if (!triggers.length) return;
+
+    var dialog = document.getElementById('coming-soon');
+    var canModal = !!(dialog && typeof dialog.showModal === 'function');
+    var msg = dialog ? dialog.querySelector('[data-coming-soon-msg]') : null;
+
+    function open(e) {
+      e.preventDefault();
+      var text = this.getAttribute('data-coming-soon') || '곧 출시 예정입니다.';
+      if (!canModal) { window.alert(text); return; }
+      if (msg) msg.textContent = text;
+      dialog.showModal();
+    }
+
+    for (var i = 0; i < triggers.length; i++) triggers[i].addEventListener('click', open);
+
+    // 바깥(백드롭)을 누르면 닫는다 — 안쪽은 .modal__body 가 전부 덮고 있다.
+    if (canModal) {
+      dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) dialog.close();
+      });
+    }
+  }
+
   /* ---------- 7. 문의 폼 (백엔드 없음 → 메일 클라이언트로 전달) ---------- */
 
   // 계정·데이터 삭제 문의 유형 → 안내 박스에 표시할 서비스명
@@ -309,6 +338,7 @@
     initReveal();
     initCounters();
     initYear();
+    initComingSoon();
     initContactForm();
     initHashScroll();
   }

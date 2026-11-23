@@ -7,6 +7,7 @@
      3) guide.html            가이드 목록 (허브)
      4) notice.html           목록에 정적 폴백 주입 (JS 꺼진 환경 / 크롤러용)
      5) sitemap.xml           위 전부 + 고정 페이지
+     6) 모든 *.html 의 정적 푸터 · 본문 상단 '인기 가이드' 줄 (site-config.js 기준)
 
    왜 필요한가
      공지와 가이드가 JS 로만 렌더링되면 크롤러에게는 빈 페이지입니다.
@@ -63,6 +64,144 @@ const formatDot = (iso) => iso.replace(/-/g, '.');
 const readingMinutes = (html) =>
   Math.max(2, Math.round(stripTags(html).length / 500));
 
+/* ---------- 공통 블록 (푸터 · 인기 가이드 줄) ---------- */
+/* 둘 다 JS 가 아니라 정적 HTML 로 들어갑니다. 크롤러가 링크를 따라갈 수 있게 하려는 것.
+   각 HTML 의 표식 사이를 통째로 다시 씁니다 — 표식 안쪽은 직접 고치지 마세요.
+     <!-- BUILD:FOOTER … -->       … <!-- /BUILD:FOOTER -->
+     <!-- BUILD:GUIDE-LINKS … -->  … <!-- /BUILD:GUIDE-LINKS -->
+   새 고정 페이지에 넣을 때는 여닫는 표식 두 줄만 적어 두고 빌드하면 채워집니다. */
+
+const FOOTER_OPEN = '<!-- BUILD:FOOTER — tools/build.mjs 가 site-config.js 로 생성합니다. 직접 고치지 마세요. -->';
+const FOOTER_CLOSE = '<!-- /BUILD:FOOTER -->';
+const LINKS_OPEN = '<!-- BUILD:GUIDE-LINKS — tools/build.mjs 가 site-config.js 로 생성합니다. 직접 고치지 마세요. -->';
+const LINKS_CLOSE = '<!-- /BUILD:GUIDE-LINKS -->';
+const LINKS_SLOT = `      ${LINKS_OPEN}\n      ${LINKS_CLOSE}`;
+
+/* 인기 가이드 줄에 보일 최대 개수 */
+const POPULAR_MAX = 4;
+
+/* 인기 가이드 줄을 넣지 않는 파일 (허브는 이미 전체 목록이 최상단에 있음) */
+const NO_GUIDE_LINKS = new Set(['guide.html', 'notice-detail.html']);
+
+function loadSite() {
+  const src = readFileSync(join(ROOT, 'assets/js/site-config.js'), 'utf8');
+  // 사이트가 직접 관리하는 신뢰된 파일이므로 그대로 평가한다.
+  return new Function(`${src}; return WP_SITE;`)();
+}
+
+function footerHtml(S) {
+  const C = S.company;
+  const resolve = (v) =>
+    v === '__EMAIL__' ? C.email : v === '__MAILTO__' ? `mailto:${C.email}` : v;
+
+  const groups = S.footerGroups
+    .map(
+      (g) =>
+        `      <div>\n` +
+        `        <h4>${esc(g.title)}</h4>\n` +
+        `        <ul class="footer__links">\n` +
+        g.links
+          .map((l) => `          <li><a href="${esc(resolve(l.href))}">${esc(resolve(l.label))}</a></li>`)
+          .join('\n') +
+        `\n        </ul>\n` +
+        `      </div>`
+    )
+    .join('\n');
+
+  const policy = (S.footerPolicy || [])
+    .map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`)
+    .join('');
+
+  // description 은 <br> 을 살려야 해서 그대로 넣는다(사이트가 직접 관리하는 값).
+  return `<footer class="footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div>
+        <a class="logo" href="index.html" aria-label="${esc(C.logoKo)} 홈"><img class="logo__mark" src="assets/img/logo-mark.png" alt="" width="32" height="32"><span class="logo__text">${esc(C.logoKo)}<small>${esc(C.logoEn)}</small></span></a>
+        <p class="footer__desc">${C.description}</p>
+      </div>
+${groups}
+    </div>
+    <div class="footer__bottom">
+      <div class="footer__legal">
+        <span>${esc(C.nameKo)}</span>
+        <span>대표이사 ${esc(C.ceo)}</span>
+        <span>사업자등록번호 ${esc(C.bizNo)}</span>
+        <span>통신판매업 신고번호 ${esc(C.retailNo)}</span>
+        <span>${esc(C.address)}</span>
+      </div>
+      <div class="footer__policy">${policy}</div>
+      <div>© <span data-year>${new Date().getFullYear()}</span> ${esc(C.nameEn)} All rights reserved.</div>
+    </div>
+  </div>
+</footer>`;
+}
+
+/**
+ * 본문 맨 위 '인기 가이드' 줄
+ * @param {string} current 이 줄이 들어가는 파일명 — 자기 자신은 목록에서 뺀다
+ * @param {string} prefix  링크 앞에 붙일 경로 (404.html 은 어느 깊이에서든 열려 '/')
+ */
+function guideLinksHtml(S, current, prefix) {
+  const items = (S.popularGuides || [])
+    .filter((g) => g.href !== current)
+    .slice(0, POPULAR_MAX);
+
+  return `<nav class="guide-quick" aria-label="인기 가이드">
+  <span class="guide-quick__label">인기 가이드</span>
+  <ul class="guide-quick__list">
+${items
+  .map((g) => `    <li><a class="guide-quick__link" href="${prefix}${esc(g.href)}">${esc(g.label)}</a></li>`)
+  .join('\n')}
+  </ul>
+  <a class="guide-quick__all" href="${prefix}guide.html">가이드 전체 보기 <span aria-hidden="true">→</span></a>
+</nav>`;
+}
+
+const indent = (block, pad) =>
+  block
+    .split('\n')
+    .map((line) => (line ? pad + line : line))
+    .join('\n');
+
+/* 루트의 모든 HTML 에서 표식 사이를 다시 채운다.
+   예전 JS 자리표시자(<div id="site-footer">)가 남아 있으면 정적 푸터로 바꾼다. */
+function syncSharedBlocks() {
+  const S = loadSite();
+  const footer = footerHtml(S);
+  const footerRe = new RegExp(`<!-- BUILD:FOOTER[^>]*-->[\\s\\S]*?${FOOTER_CLOSE}`);
+  const linksRe = new RegExp(`([ \\t]*)<!-- BUILD:GUIDE-LINKS[^>]*-->[\\s\\S]*?${LINKS_CLOSE}`);
+
+  let footers = 0;
+  let links = 0;
+
+  for (const f of readdirSync(ROOT).filter((x) => x.endsWith('.html'))) {
+    const file = join(ROOT, f);
+    const before = readFileSync(file, 'utf8');
+    let html = before.replace(
+      /(?:<!-- 푸터 — [^\n]*-->\r?\n)?<div id="site-footer"><\/div>/,
+      `${FOOTER_OPEN}\n${FOOTER_CLOSE}`
+    );
+
+    if (footerRe.test(html)) {
+      html = html.replace(footerRe, () => `${FOOTER_OPEN}\n${footer}\n${FOOTER_CLOSE}`);
+      footers++;
+    }
+
+    if (!NO_GUIDE_LINKS.has(f) && linksRe.test(html)) {
+      const prefix = f === '404.html' ? '/' : '';
+      html = html.replace(linksRe, (_, pad) =>
+        `${pad}${LINKS_OPEN}\n${indent(guideLinksHtml(S, f, prefix), pad)}\n${pad}${LINKS_CLOSE}`
+      );
+      links++;
+    }
+
+    if (html !== before) writeFileSync(file, html, 'utf8');
+  }
+
+  console.log(`  정적 푸터 ${footers}개 · 인기 가이드 줄 ${links}개`);
+}
+
 /* ---------- 공통 페이지 껍데기 ---------- */
 
 const AD_SCRIPT =
@@ -115,8 +254,8 @@ ${o.ads ? AD_SCRIPT : ''}
 ${o.body}
 </main>
 
-<!-- 푸터 — assets/js/layout.js 가 생성합니다 -->
-<div id="site-footer"></div>
+${FOOTER_OPEN}
+${FOOTER_CLOSE}
 
 <script src="assets/js/site-config.js" defer></script>
 <script src="assets/js/layout.js" defer></script>
@@ -219,6 +358,8 @@ function buildNoticePages(notices) {
     const body = `
   <section class="section" style="padding-top:calc(var(--header-h) + 48px)">
     <div class="container container--narrow">
+
+${LINKS_SLOT}
 
       <nav class="breadcrumb" style="margin-bottom:28px" aria-label="현재 위치">
         <a href="index.html">홈</a><span aria-hidden="true">›</span>
@@ -364,6 +505,8 @@ ${related
     const body = `
   <section class="section" style="padding-top:calc(var(--header-h) + 48px)">
     <div class="container container--narrow">
+
+${LINKS_SLOT}
 
       <nav class="breadcrumb" style="margin-bottom:28px" aria-label="현재 위치">
         <a href="index.html">홈</a><span aria-hidden="true">›</span>
@@ -557,4 +700,5 @@ injectNoticeList(notices);
 buildGuidePages(guides);
 buildGuideHub(guides);
 buildSitemap(notices, guides);
+syncSharedBlocks(); // 반드시 마지막 — 위에서 만든 파일까지 채운다
 console.log('완료');

@@ -1,13 +1,15 @@
 /* =============================================================
-   공통 레이아웃 렌더러 — 헤더 · 모바일 드로어 · 푸터
+   공통 레이아웃 렌더러 — 헤더 · 모바일 드로어
    -------------------------------------------------------------
    site-config.js (WP_SITE) 를 읽어 아래 자리표시자를 채웁니다.
 
      <div id="site-header"></div>   → 헤더 + 모바일 드로어
-     <div id="site-footer"></div>   → 푸터
+
+   푸터는 여기서 그리지 않습니다. 크롤러가 읽을 수 있도록
+   tools/build.mjs 가 각 HTML 에 정적 마크업으로 넣습니다 (<!-- BUILD:FOOTER -->).
 
    페이지별로 드로어 하단 버튼을 바꾸려면 자리표시자에 속성을 붙입니다.
-     <div id="site-header" data-cta="드라이버 베타 신청하기" data-cta-href="contact.html"></div>
+     <div id="site-header" data-cta="드라이버 가입 문의하기" data-cta-href="contact.html"></div>
 
    ⚠️ 로드 순서: site-config.js → layout.js → main.js
       (셋 다 defer 로 넣으면 이 순서가 보장됩니다. layout.js 가 만든 DOM 을
@@ -20,20 +22,11 @@
   if (!S) return;
 
   var C = S.company;
-  var MAILTO = 'mailto:' + C.email;
-
   /* 사용자가 넣은 값이 마크업으로 새지 않도록 이스케이프한다. */
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  }
-
-  /* site-config.js 의 문의 그룹에서 쓰는 치환 토큰 */
-  function resolve(v) {
-    if (v === '__EMAIL__') return C.email;
-    if (v === '__MAILTO__') return MAILTO;
-    return v;
   }
 
   function logo(extraClass) {
@@ -123,46 +116,6 @@
       '</div>';
   }
 
-  /* ---------- 푸터 ---------- */
-  function renderFooter(mount) {
-    var groups = S.footerGroups.map(function (g) {
-      var links = g.links.map(function (l) {
-        return '<li><a href="' + esc(resolve(l.href)) + '">' + esc(resolve(l.label)) + '</a></li>';
-      }).join('');
-      return '<div><h4>' + esc(g.title) + '</h4><ul class="footer__links">' + links + '</ul></div>';
-    }).join('');
-
-    var policy = (S.footerPolicy || []).map(function (l) {
-      return '<a href="' + esc(l.href) + '">' + esc(l.label) + '</a>';
-    }).join('');
-
-    mount.innerHTML =
-      '<footer class="footer">' +
-        '<div class="container">' +
-          '<div class="footer__grid">' +
-            '<div>' + logo() +
-              // description 은 <br> 을 살려야 해서 그대로 넣는다(사이트가 직접 관리하는 값).
-              '<p class="footer__desc">' + C.description + '</p>' +
-            '</div>' +
-            groups +
-          '</div>' +
-          '<div class="footer__bottom">' +
-            '<div class="footer__legal">' +
-              '<span>' + esc(C.nameKo) + '</span>' +
-              '<span>대표이사 ' + esc(C.ceo) + '</span>' +
-              '<span>사업자등록번호 ' + esc(C.bizNo) + '</span>' +
-              '<span>통신판매업 신고번호 ' + esc(C.retailNo) + '</span>' +
-              '<span>' + esc(C.address) + '</span>' +
-            '</div>' +
-            '<div class="footer__policy">' + policy + '</div>' +
-            '<div>© <span data-year>' + new Date().getFullYear() + '</span> ' + esc(C.nameEn) + ' All rights reserved.</div>' +
-          '</div>' +
-        '</div>' +
-      '</footer>';
-  }
-
   var header = document.getElementById('site-header');
-  var footer = document.getElementById('site-footer');
   if (header) renderHeader(header);
-  if (footer) renderFooter(footer);
 })();

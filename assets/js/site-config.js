@@ -2,7 +2,10 @@
    사이트 공통 설정 — 헤더 / 드로어 / 푸터의 단일 소스
    -------------------------------------------------------------
    회사 정보나 메뉴를 바꿀 때는 이 파일 한 곳만 고치면
-   모든 페이지에 동시에 반영됩니다. (실제 마크업은 layout.js 가 만듭니다)
+   모든 페이지에 동시에 반영됩니다.
+     · 헤더 · 드로어  → 브라우저에서 layout.js 가 그립니다 (바로 반영)
+     · 푸터 · 인기 가이드 줄 → tools/build.mjs 가 각 HTML 에 정적으로 박습니다
+       ⚠ 이 둘을 바꿨다면 반드시 node tools/build.mjs 를 실행하세요.
    ============================================================= */
 
 var WP_SITE = {
@@ -21,7 +24,7 @@ var WP_SITE = {
     // 푸터 소개 문구 (<br> 사용 가능)
     description:
       '일상의 불편을 딛고, 놀라운 경험을 키웁니다.<br>' +
-      '반려동물 이동 플랫폼 「네발손님」과 동기부여 할일 앱 「패밀리 퀘스트」를 만들고 있습니다.'
+      '반려동물 이동 플랫폼 「네발손님」을 운영하고, 동기부여 할일 앱 「패밀리 퀘스트」를 만들고 있습니다.'
   },
 
   /* ---------- 상단 메뉴 (헤더 + 모바일 드로어 공용) ---------- */
@@ -49,7 +52,7 @@ var WP_SITE = {
         { label: '네발손님이 바꾸는 것', href: 'platform-nebalson.html#features' },
         { label: '무엇이 달라지나요', href: 'platform-nebalson.html#compare' },
         { label: '보호자에게 좋은 이유', href: 'platform-nebalson.html#guardian' },
-        { label: '기사님 베타 신청', href: 'platform-nebalson.html#beta' },
+        { label: '기사님 가입 문의', href: 'platform-nebalson.html#beta' },
         { label: '요금 안내', href: 'pricing.html' }
       ]
     },
@@ -84,6 +87,19 @@ var WP_SITE = {
      페이지별로 다르게 하려면 해당 페이지의 <div id="site-header"> 에
      data-cta="라벨" data-cta-href="주소" 를 붙이면 됩니다. */
   drawerCta: { label: '제휴·도입 문의하기', href: 'contact.html' },
+
+  /* ---------- 본문 상단 '인기 가이드' 링크 줄 ---------- */
+  /* tools/build.mjs 가 각 페이지 본문 맨 위에 순수 HTML 로 박아 넣습니다
+     (<!-- BUILD:GUIDE-LINKS --> 자리). 앞에서부터 최대 4개를 보여 주고,
+     지금 보고 있는 글은 빼고 다음 항목으로 채웁니다. 그래서 5번째는 예비입니다.
+     바꾼 뒤에는 node tools/build.mjs 를 실행해야 반영됩니다. */
+  popularGuides: [
+    { label: '동물병원 가는 날 준비물', href: 'guide-pet-hospital-checklist.html' },
+    { label: '펫택시 요금 구조', href: 'guide-pet-taxi-fare.html' },
+    { label: '차에서 토하는 아이', href: 'guide-pet-car-sickness.html' },
+    { label: '초등 습관 2주 루틴', href: 'guide-habit-two-weeks.html' },
+    { label: '대중교통 동반 규정', href: 'guide-pet-public-transport.html' }
+  ],
 
   /* 푸터 하단 약관 링크 */
   footerPolicy: [
