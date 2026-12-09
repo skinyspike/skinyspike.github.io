@@ -330,6 +330,89 @@
     });
   }
 
+  /* ---------- 앱 스크린샷 갤러리 ----------
+     <div class="shots" data-shots>
+       <button data-shots-prev> <button data-shots-next>
+       <ul class="shots__track"> … <button class="shot" data-full="…"><img alt="…"></button> …
+     이전/다음 버튼은 트랙을 한 화면 가까이 넘기고, 스크린샷을 누르면 라이트박스로 키웁니다. */
+  function initShots() {
+    var galleries = document.querySelectorAll('[data-shots]');
+    Array.prototype.forEach.call(galleries, function (g) {
+      var track = g.querySelector('.shots__track');
+      var prev = g.querySelector('[data-shots-prev]');
+      var next = g.querySelector('[data-shots-next]');
+      if (!track) return;
+
+      function sync() {
+        var max = track.scrollWidth - track.clientWidth - 2;
+        if (prev) prev.disabled = track.scrollLeft <= 2;
+        if (next) next.disabled = track.scrollLeft >= max;
+      }
+      function go(dir) {
+        track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' });
+      }
+      if (prev) prev.addEventListener('click', function () { go(-1); });
+      if (next) next.addEventListener('click', function () { go(1); });
+      track.addEventListener('scroll', sync, { passive: true });
+      window.addEventListener('resize', sync);
+      sync();
+    });
+
+    var shots = Array.prototype.slice.call(document.querySelectorAll('.shot[data-full]'));
+    if (!shots.length || typeof HTMLDialogElement !== 'function') return;
+
+    var box = document.createElement('dialog');
+    box.className = 'lightbox';
+    box.setAttribute('aria-label', '앱 화면 크게 보기');
+    box.innerHTML =
+      '<button class="lightbox__btn lightbox__close" type="button" aria-label="닫기">' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+      '<img class="lightbox__img" alt="">' +
+      '<div class="lightbox__bar">' +
+        '<button class="lightbox__btn" type="button" data-lb="-1" aria-label="이전 화면">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>' +
+        '<span class="lightbox__count" aria-live="polite"></span>' +
+        '<button class="lightbox__btn" type="button" data-lb="1" aria-label="다음 화면">' +
+          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>' +
+      '</div>';
+    document.body.appendChild(box);
+
+    var img = box.querySelector('.lightbox__img');
+    var count = box.querySelector('.lightbox__count');
+    var bar = box.querySelector('.lightbox__bar');
+    var list = shots;
+    var idx = 0;
+
+    function show(i) {
+      idx = (i + list.length) % list.length;
+      var s = list[idx];
+      var thumb = s.querySelector('img');
+      img.src = s.getAttribute('data-full');
+      img.alt = thumb ? thumb.alt : '';
+      count.textContent = (idx + 1) + ' / ' + list.length;
+      bar.style.visibility = list.length > 1 ? 'visible' : 'hidden';
+    }
+
+    shots.forEach(function (s) {
+      s.addEventListener('click', function () {
+        // 같은 갤러리 안에서만 넘긴다 (페이지에 갤러리가 둘 이상일 수 있음)
+        var scope = s.closest('[data-shots]') || s.closest('[data-shot-group]') || document;
+        list = Array.prototype.slice.call(scope.querySelectorAll('.shot[data-full]'));
+        show(list.indexOf(s));
+        box.showModal();
+      });
+    });
+    box.querySelector('.lightbox__close').addEventListener('click', function () { box.close(); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-lb]'), function (b) {
+      b.addEventListener('click', function () { show(idx + Number(b.getAttribute('data-lb'))); });
+    });
+    box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+  }
+
   /* ---------- 초기화 ---------- */
   function boot() {
     initHeader();
@@ -339,6 +422,7 @@
     initCounters();
     initYear();
     initComingSoon();
+    initShots();
     initContactForm();
     initHashScroll();
   }

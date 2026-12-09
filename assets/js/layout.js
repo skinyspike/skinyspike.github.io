@@ -31,8 +31,8 @@
 
   function logo(extraClass) {
     return '<a class="logo' + (extraClass ? ' ' + extraClass : '') + '" href="index.html" aria-label="' + esc(C.logoKo) + ' 홈">' +
-      '<img class="logo__mark" src="assets/img/logo-mark.png" alt="" width="32" height="32">' +
-      '<span class="logo__text">' + esc(C.logoKo) + '<small>' + esc(C.logoEn) + '</small></span>' +
+      /* CI 워드마크 — 원본은 assets/img/ci-logo.* (투명 배경, 480×279) */
+      '<img class="logo__img" src="assets/img/ci-logo.webp" alt="' + esc(C.logoKo) + ' ' + esc(C.logoEn) + '" width="110" height="64">' +
       '</a>';
   }
 

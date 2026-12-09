@@ -48,6 +48,7 @@ var WP_SITE = {
     {
       label: '네발손님', href: 'platform-nebalson.html',
       sections: [
+        { label: '앱 화면 둘러보기', href: 'platform-nebalson.html#screens' },
         { label: '기사님이 겪는 세 가지', href: 'platform-nebalson.html#problems' },
         { label: '네발손님이 바꾸는 것', href: 'platform-nebalson.html#features' },
         { label: '무엇이 달라지나요', href: 'platform-nebalson.html#compare' },

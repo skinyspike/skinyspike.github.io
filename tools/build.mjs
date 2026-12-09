@@ -117,7 +117,7 @@ function footerHtml(S) {
   <div class="container">
     <div class="footer__grid">
       <div>
-        <a class="logo" href="index.html" aria-label="${esc(C.logoKo)} 홈"><img class="logo__mark" src="assets/img/logo-mark.png" alt="" width="32" height="32"><span class="logo__text">${esc(C.logoKo)}<small>${esc(C.logoEn)}</small></span></a>
+        <a class="logo" href="index.html" aria-label="${esc(C.logoKo)} 홈"><img class="logo__img" src="assets/img/ci-logo-light.webp" alt="${esc(C.logoKo)} ${esc(C.logoEn)}" width="145" height="84" loading="lazy"></a>
         <p class="footer__desc">${C.description}</p>
       </div>
 ${groups}
@@ -226,7 +226,7 @@ function page(o) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(o.title)} | ${BRAND}</title>
 <meta name="description" content="${esc(o.desc)}">
-<meta name="theme-color" content="#00A97F">
+<meta name="theme-color" content="#6B4A7E">
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="assets/img/favicon-512.png" type="image/png" sizes="512x512">
@@ -241,6 +241,9 @@ function page(o) {
 ${o.jsonLd ? `<script type="application/ld+json">\n${o.jsonLd}\n</script>` : ''}
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Gowun+Batang:wght@700&display=swap">
 <link rel="stylesheet" href="assets/css/style.css">
 ${o.ads ? AD_SCRIPT : ''}
 </head>

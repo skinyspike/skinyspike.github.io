@@ -32,8 +32,11 @@ GitHub Pages에 그대로 올리면 바로 동작합니다. npm, 번들러, 프�
 │   ├── build.mjs                 ★ 정적 페이지 생성기 — node tools/build.mjs
 │   └── weekly-notice.ps1         주간 공지 작성 도우미
 └── assets/
-    ├── css/style.css             전체 스타일 (디자인 토큰 · 반응형 · 다크 미대응 단일 테마)
-    ├── img/favicon.svg           로고 / 파비콘
+    ├── css/style.css             전체 스타일 (CI 기반 디자인 토큰 · 반응형 · 단일 테마)
+    ├── img/ci-logo.webp          CI 워드마크 (헤더) · ci-logo-light.webp 는 어두운 푸터용
+    ├── img/ci-emblem.webp        CI 엠블럼 (홈 히어로 · 회사소개)
+    ├── img/screens/              네발손님 Google Play 스크린샷 (540×960 webp)
+    ├── img/favicon*.png · .ico   파비콘 (워드마크 속 토끼 실루엣)
     └── js/
         ├── site-config.js        ★ 회사 정보 · 메뉴 · 푸터 링크 (여기만 고치면 전 페이지 반영)
         ├── layout.js             헤더 · 모바일 드로어 마크업 생성 (푸터는 build.mjs 가 정적으로)
