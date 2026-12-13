@@ -16,6 +16,9 @@
    WONDERPLANT_SLACK_WEBHOOK   슬랙 수신 웹훅 주소
    ⚠ 이 값을 저장소 안 어떤 파일에도 적지 마세요. 공개 저장소입니다.
 
+ 글은 저장소 밖 임시 작업 폴더(git worktree)에서 쓰고, 완성된 커밋만 main 에 반영합니다.
+ 편집 중인 파일이 있어도 섞이지 않습니다. 푸시는 하지 않습니다.
+
  로그는 저장소 밖에 쌓입니다:
    %LOCALAPPDATA%\wonderplant\logs\weekly-guide-<날짜>.log
 =============================================================
@@ -61,42 +64,82 @@ if (-not $env:WONDERPLANT_SLACK_WEBHOOK) {
     Write-Log "주의: WONDERPLANT_SLACK_WEBHOOK 이 비어 있습니다. 글은 쓰되 슬랙 전송은 건너뜁니다"
 }
 
-# 작업 트리가 지저분하면 이번 주 커밋에 남의 변경이 섞인다. 멈추는 편이 안전하다.
-$dirty = git status --porcelain
+# 원고 폴더는 커밋된 내용으로 작업하므로, 커밋 안 된 백로그 수정은 반영되지 않는다. 그때만 멈춘다.
+$dirty = git status --porcelain -- content/guides
 if ($dirty) {
-    Write-Log "중단: 커밋되지 않은 변경이 있습니다. 정리한 뒤 다시 실행하세요"
+    Write-Log "중단: content/guides 에 커밋되지 않은 변경이 있습니다. 커밋한 뒤 다시 실행하세요"
     Write-Log ($dirty | Out-String).Trim()
     exit 1
 }
 
+$branchNow = git rev-parse --abbrev-ref HEAD
+if ($branchNow -ne 'main') { Write-Log "중단: 현재 브랜치가 main 이 아닙니다 ($branchNow)"; exit 1 }
+
+# 여기부터는 git·claude 가 stderr 에 안내문만 써도 멈추지 않게 하고, 종료 코드로 판단한다.
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
+
 # 원격 최신 내용을 먼저 받아 둔다 (푸시는 하지 않는다)
-try {
-    git pull --ff-only 2>&1 | ForEach-Object { Write-Log "git: $_" }
-} catch {
-    Write-Log "주의: git pull 실패 — 로컬 상태로 진행합니다"
-}
+git pull --ff-only 2>&1 | ForEach-Object { Write-Log "git: $_" }
+if ($LASTEXITCODE -ne 0) { Write-Log "주의: git pull 실패 — 로컬 상태로 진행합니다" }
 
 if ($WhatIfOnly) {
     Write-Log "WhatIfOnly — 여기까지 점검만 하고 끝냅니다"
-    Write-Log "다음 주제: $((Select-String -Path 'content\guides\BACKLOG.md' -Pattern '^- \[ \]' | Select-Object -First 1).Line)"
+    Write-Log "다음 주제: $((Select-String -Path 'content\guides\BACKLOG.md' -Encoding utf8 -Pattern '^- \[ \]' | Select-Object -First 1).Line)"
     exit 0
 }
+
+# ---------- 임시 작업 폴더 ----------
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$branch = "weekly-guide/$stamp"
+$workDir = Join-Path $env:LOCALAPPDATA "wonderplant\work-$stamp"
+$base = git rev-parse HEAD
+git worktree add -b $branch $workDir HEAD 2>&1 | ForEach-Object { Write-Log "git: $_" }
+if ($LASTEXITCODE -ne 0) { Write-Log "중단: 임시 작업 폴더를 만들지 못했습니다"; exit 1 }
 
 # ---------- 실행 ----------
 $prompt = Get-Content $promptFile -Raw -Encoding utf8
 
 Write-Log "Claude Code 실행 (모델 $Model)"
 
-& $claude --print $prompt `
+Push-Location $workDir
+$prompt | & $claude --print `
     --model $Model `
     --permission-mode acceptEdits `
     --allowedTools 'Bash Read Write Edit Glob Grep WebSearch WebFetch' `
+    --disallowedTools 'Bash(git push:*)' `
     --output-format text 2>&1 | ForEach-Object { Write-Log $_ }
-
 $code = $LASTEXITCODE
+Pop-Location
 Write-Log "Claude Code 종료 코드 $code"
 
-# ---------- 결과 ----------
+# ---------- 결과를 main 에 반영 ----------
+$made = [int](git rev-list --count "$base..$branch")
+$left = git -C $workDir status --porcelain
+
+if ($left) {
+    Write-Log "확인 필요: 커밋되지 않은 결과물이 남아 폴더를 지우지 않습니다 — $workDir"
+    if ($code -eq 0) { $code = 1 }
+} else {
+    git worktree remove $workDir 2>&1 | ForEach-Object { Write-Log "git: $_" }
+}
+
+if ($made -eq 0) {
+    Write-Log "새 커밋이 없습니다"
+    if ($code -eq 0) { $code = 1 }
+    if (-not $left) { git branch -D $branch | Out-Null }
+} else {
+    # 편집 중인 파일과 겹치면 git 이 거부한다. 그때는 브랜치에 남겨 둔다.
+    git merge --ff-only $branch 2>&1 | ForEach-Object { Write-Log "git: $_" }
+    if ($LASTEXITCODE -eq 0) {
+        if (-not $left) { git branch -d $branch | Out-Null }
+    } else {
+        Write-Log "확인 필요: main 에 반영하지 못했습니다. 편집 중인 파일을 커밋한 뒤 실행하세요 — git merge $branch"
+        $code = 1
+    }
+}
+
 $head = git log -1 --pretty='%h %s'
 Write-Log "현재 HEAD — $head"
 
