@@ -227,10 +227,10 @@ function page(o) {
 <title>${esc(o.title)} | ${BRAND}</title>
 <meta name="description" content="${esc(o.desc)}">
 <meta name="theme-color" content="#6B4A7E">
-<link rel="icon" href="assets/img/favicon.ico" sizes="any">
-<link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="icon" href="assets/img/favicon-512.png" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" href="assets/img/favicon.ico?v=20261210" sizes="any">
+<link rel="icon" href="assets/img/favicon-32.png?v=20261210" type="image/png" sizes="32x32">
+<link rel="icon" href="assets/img/favicon-512.png?v=20261210" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=20261210">
 <link rel="canonical" href="${url}">
 <meta name="robots" content="index,follow">
 <meta property="og:url" content="${url}">
