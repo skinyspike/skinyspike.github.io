@@ -443,7 +443,7 @@ function injectNoticeList(notices) {
     `${items}\n` +
     `      </div>`;
 
-  const re = /<div class="notice-list" id="notice-list"[\s\S]*?<\/div>\n\s*<nav class="pagination"/;
+  const re = /<div class="notice-list" id="notice-list"[\s\S]*?<\/div>\r?\n\s*<nav class="pagination"/;
   if (!re.test(html)) {
     throw new Error('notice.html 에서 #notice-list 블록을 찾지 못했습니다');
   }
