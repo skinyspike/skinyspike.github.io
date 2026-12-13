@@ -61,7 +61,7 @@ WRITING-GUIDE.md 9장의 체크리스트를 항목별로 확인한다.
 
 - 커밋 제목: `가이드 추가: <글 제목>`
 - 본문에 한 줄 요약
-- `content/guides/<slug>.html`, `content/guides/BACKLOG.md`, 그리고 생성물(`guide-*.html`, `guide.html`, `sitemap.xml`)을 모두 포함한다
+- `content/guides/<slug>.html`, `content/guides/BACKLOG.md`, 그리고 빌드가 만든 생성물(`guide-*.html`, `guide.html`, `sitemap.xml`, `rss.xml`)을 모두 포함한다. 커밋 후 `git status` 에 남는 파일이 없어야 한다
 - '대기 중' 항목이 5개 아래로 남았으면 커밋 본문에 `주제 백로그 잔여 N건 — 보충 필요` 를 덧붙인다
 
 > **`git push` 를 실행하지 않는다.** 발행 여부는 사람이 글을 읽고 직접 결정한다.
@@ -82,7 +82,7 @@ node tools/notify-slack.mjs <slug>
 
 - `git push` — 어떤 경우에도 하지 않는다
 - 기존 가이드 원고 수정 (새 글만 추가한다)
-- `guide-*.html`, `guide.html`, `notice-*.html`, `notice.html`, `sitemap.xml` 직접 편집 — 전부 `tools/build.mjs` 가 만드는 생성물이다
+- `guide-*.html`, `guide.html`, `notice-*.html`, `notice.html`, `sitemap.xml`, `rss.xml` 직접 편집 — 전부 `tools/build.mjs` 가 만드는 생성물이다
 - 이미지 추가 (저작권 확인이 안 된다)
 - 저장소 구조, 스타일시트, 사이트 설정 변경
 - 한 번에 두 편 이상 작성

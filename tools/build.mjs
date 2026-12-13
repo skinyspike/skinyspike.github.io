@@ -7,7 +7,8 @@
      3) guide.html            가이드 목록 (허브)
      4) notice.html           목록에 정적 폴백 주입 (JS 꺼진 환경 / 크롤러용)
      5) sitemap.xml           위 전부 + 고정 페이지
-     6) 모든 *.html 의 정적 푸터 · 본문 상단 '인기 가이드' 줄 (site-config.js 기준)
+     6) rss.xml               가이드 + 공지 본문 전체 (네이버 서치어드바이저 제출용)
+     7) 모든 *.html 의 정적 푸터 · 본문 상단 '인기 가이드' 줄 (site-config.js 기준)
 
    왜 필요한가
      공지와 가이드가 JS 로만 렌더링되면 크롤러에게는 빈 페이지입니다.
@@ -692,6 +693,66 @@ function buildSitemap(notices, guides) {
   console.log(`  sitemap.xml ${urls.length}개 URL`);
 }
 
+/* ---------- 8. RSS ---------- */
+
+function buildRss(notices, guides) {
+  const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // RSS 는 RFC 822 날짜를 쓴다. 글에는 날짜만 있으므로 한국 시간 0시로 둔다.
+  const rfc822 = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    const w = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    return `${w}, ${String(d).padStart(2, '0')} ${MONTH[m - 1]} ${y} 00:00:00 +0900`;
+  };
+
+  // 리더에서는 상대 주소가 깨지므로 절대 주소로 바꾼다.
+  const absolute = (html) =>
+    html.replace(/\b(href|src)="(?![a-z][a-z0-9+.-]*:|\/\/|#)\/?([^"]*)"/gi, `$1="${SITE}/$2"`);
+  const cdata = (html) => `<![CDATA[${html.replace(/]]>/g, ']]]]><![CDATA[>')}]]>`;
+
+  const items = [
+    ...guides.map((g) => ({
+      title: g.title, url: `${SITE}/guide-${g.slug}.html`, date: g.date, category: g.category, body: g.body,
+    })),
+    ...notices.map((n) => ({
+      title: n.title, url: `${SITE}/notice-${n.id}.html`, date: n.date, category: n.category, body: n.body,
+    })),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+  const xml = items
+    .map(
+      (i) =>
+        `    <item>\n` +
+        `      <title>${esc(i.title)}</title>\n` +
+        `      <link>${esc(i.url)}</link>\n` +
+        `      <guid isPermaLink="true">${esc(i.url)}</guid>\n` +
+        `      <category>${esc(i.category)}</category>\n` +
+        `      <pubDate>${rfc822(i.date)}</pubDate>\n` +
+        `      <description>${cdata(absolute(i.body.trim()))}</description>\n` +
+        `    </item>`
+    )
+    .join('\n');
+
+  writeFileSync(
+    join(ROOT, 'rss.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+      `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n` +
+      `  <channel>\n` +
+      `    <title>${BRAND}</title>\n` +
+      `    <link>${SITE}/</link>\n` +
+      `    <atom:link href="${SITE}/rss.xml" rel="self" type="application/rss+xml"/>\n` +
+      `    <description>반려동물 이동과 아이 습관 만들기 가이드, 그리고 원더플랜트 소식</description>\n` +
+      `    <language>ko</language>\n` +
+      (items.length ? `    <lastBuildDate>${rfc822(items[0].date)}</lastBuildDate>\n` : '') +
+      `${xml}\n` +
+      `  </channel>\n` +
+      `</rss>\n`,
+    'utf8'
+  );
+
+  console.log(`  rss.xml ${items.length}개 글`);
+}
+
 /* ---------- 실행 ---------- */
 
 const notices = loadNotices();
@@ -703,5 +764,6 @@ injectNoticeList(notices);
 buildGuidePages(guides);
 buildGuideHub(guides);
 buildSitemap(notices, guides);
+buildRss(notices, guides);
 syncSharedBlocks(); // 반드시 마지막 — 위에서 만든 파일까지 채운다
 console.log('완료');

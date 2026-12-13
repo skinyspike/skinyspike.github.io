@@ -64,6 +64,7 @@ node tools/build.mjs
 | `guide-<slug>.html` · `guide.html` | `content/guides/*.html` |
 | `notice.html` 안의 정적 목록 | `assets/js/notices-data.js` |
 | `sitemap.xml` | 위 전부 + 고정 페이지 |
+| `rss.xml` | 가이드·공지 본문 전체. 네이버 서치어드바이저 제출용 |
 | 모든 `*.html` 의 정적 푸터 · 본문 상단 '인기 가이드' 줄 | `assets/js/site-config.js` |
 
 빌드 산출물은 커밋에 포함합니다. GitHub Pages 에는 빌드 과정이 없습니다.
@@ -159,6 +160,16 @@ Unregister-ScheduledTask -TaskName 'WonderPlant-WeeklyGuide' -Confirm:$false   #
 ```bash
 node tools/notify-slack.mjs <slug>             # 전송
 node tools/notify-slack.mjs <slug> --dry-run   # 보낼 내용만 출력
+```
+
+### 실패 알림
+
+주간 자동 작성이 중단되거나 글이 `main` 에 들어가지 못하면 `tools/weekly-guide.ps1` 이 사유와 로그 위치를 같은 채널로 보냅니다.
+정상적으로 끝난 주에는 글만 옵니다. 일요일 밤에 **글도 실패 알림도 없으면** 스크립트가 시작되지 않았거나
+(PC 꺼짐, Windows 로그아웃), 제한 시간 1시간을 넘겨 강제 종료됐거나, 슬랙 전송 자체가 실패한 것입니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\weekly-guide.ps1 -TestAlert   # 시험 알림 보내기
 ```
 
 ### ⚠ 웹훅 주소는 저장소에 넣지 마세요
